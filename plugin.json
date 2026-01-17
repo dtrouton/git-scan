@@ -1,0 +1,7 @@
+{
+  "name": "git-scanner",
+  "description": "Reverse engineer requirements from git history and generate tests",
+  "version": "0.1.0",
+  "agents": ["agents/*.md"],
+  "commands": ["commands/*.md"]
+}
