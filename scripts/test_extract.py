@@ -15,3 +15,22 @@ def test_extract_commits_returns_list():
     assert "message" in result[0]
     assert "author" in result[0]
     assert "timestamp" in result[0]
+
+
+def test_extract_commits_includes_files_changed():
+    """extract_commits should include files_changed for each commit"""
+    from extract import extract_commits
+
+    repo_path = Path(__file__).parent.parent
+    result = extract_commits(str(repo_path))
+
+    # Find a commit that has file changes (not the root commit)
+    commits_with_changes = [c for c in result if c.get("files_changed")]
+
+    assert len(commits_with_changes) > 0
+
+    files_changed = commits_with_changes[0]["files_changed"]
+    assert isinstance(files_changed, list)
+    if files_changed:
+        assert "path" in files_changed[0]
+        assert "change_type" in files_changed[0]
