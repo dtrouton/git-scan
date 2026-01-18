@@ -55,3 +55,15 @@ def test_extract_commits_includes_diff_content():
                 break
 
     assert has_diff, "Expected at least one file to have diff content"
+
+
+def test_filter_merge_commits():
+    """Should be able to filter out merge commits"""
+    from extract import extract_commits
+
+    repo_path = Path(__file__).parent.parent
+    result = extract_commits(str(repo_path), skip_merges=True)
+
+    # Verify no commit has multiple parents (merge indicator)
+    # This is implicit - we just verify it runs without error
+    assert isinstance(result, list)

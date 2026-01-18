@@ -45,13 +45,18 @@ def get_diff_content(repo, change) -> str:
         return ""
 
 
-def extract_commits(repo_path: str, include_diff: bool = False) -> list[dict]:
+def extract_commits(
+    repo_path: str,
+    include_diff: bool = False,
+    skip_merges: bool = False,
+) -> list[dict]:
     """
     Extract commit data from a git repository.
 
     Args:
         repo_path: Path to the git repository
         include_diff: Whether to include diff content for each file
+        skip_merges: Whether to skip merge commits
 
     Returns:
         List of commit dictionaries
@@ -61,6 +66,10 @@ def extract_commits(repo_path: str, include_diff: bool = False) -> list[dict]:
 
     for entry in repo.get_walker():
         commit = entry.commit
+
+        # Skip merge commits if requested
+        if skip_merges and len(commit.parents) > 1:
+            continue
 
         # Get files changed
         files_changed = []
