@@ -20,7 +20,7 @@ def extract_commits(repo_path: str) -> list[dict]:
     for entry in repo.get_walker():
         commit = entry.commit
         commits.append({
-            "sha": commit.id.hex(),
+            "sha": commit.id.decode("ascii"),
             "message": commit.message.decode("utf-8", errors="replace").strip(),
             "author": commit.author.decode("utf-8", errors="replace"),
             "timestamp": commit.commit_time,
