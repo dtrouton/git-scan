@@ -1,7 +1,4 @@
 # scripts/test_extract.py
-import json
-import tempfile
-import os
 from pathlib import Path
 
 def test_extract_commits_returns_list():
