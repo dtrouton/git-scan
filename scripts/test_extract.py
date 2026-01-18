@@ -34,3 +34,24 @@ def test_extract_commits_includes_files_changed():
     if files_changed:
         assert "path" in files_changed[0]
         assert "change_type" in files_changed[0]
+
+
+def test_extract_commits_includes_diff_content():
+    """extract_commits should include diff content when requested"""
+    from extract import extract_commits
+
+    repo_path = Path(__file__).parent.parent
+    result = extract_commits(str(repo_path), include_diff=True)
+
+    commits_with_changes = [c for c in result if c.get("files_changed")]
+    assert len(commits_with_changes) > 0
+
+    # At least one file should have diff content
+    has_diff = False
+    for commit in commits_with_changes:
+        for f in commit["files_changed"]:
+            if f.get("diff"):
+                has_diff = True
+                break
+
+    assert has_diff, "Expected at least one file to have diff content"

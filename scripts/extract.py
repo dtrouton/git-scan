@@ -2,7 +2,9 @@
 
 from dulwich.repo import Repo
 from dulwich.diff_tree import tree_changes
+from dulwich.patch import write_object_diff
 from pathlib import Path
+from io import BytesIO
 
 
 def get_change_type(change) -> str:
@@ -18,15 +20,41 @@ def get_change_type(change) -> str:
     return "unknown"
 
 
-def extract_commits(repo_path: str) -> list[dict]:
+def get_diff_content(repo, change) -> str:
+    """Get unified diff content for a change."""
+    try:
+        # Build old_file tuple: (path, mode, sha)
+        old_path = change.old.path
+        old_mode = change.old.mode
+        old_sha = change.old.sha
+
+        # Build new_file tuple: (path, mode, sha)
+        new_path = change.new.path
+        new_mode = change.new.mode
+        new_sha = change.new.sha
+
+        output = BytesIO()
+        write_object_diff(
+            output,
+            repo.object_store,
+            (old_path, old_mode, old_sha),
+            (new_path, new_mode, new_sha),
+        )
+        return output.getvalue().decode("utf-8", errors="replace")
+    except Exception:
+        return ""
+
+
+def extract_commits(repo_path: str, include_diff: bool = False) -> list[dict]:
     """
     Extract commit data from a git repository.
 
     Args:
         repo_path: Path to the git repository
+        include_diff: Whether to include diff content for each file
 
     Returns:
-        List of commit dictionaries with sha, message, author, timestamp, files_changed
+        List of commit dictionaries
     """
     repo = Repo(repo_path)
     commits = []
@@ -42,10 +70,13 @@ def extract_commits(repo_path: str) -> list[dict]:
             for change in changes:
                 path = (change.new.path or change.old.path)
                 if path:
-                    files_changed.append({
+                    file_info = {
                         "path": path.decode("utf-8", errors="replace"),
                         "change_type": get_change_type(change),
-                    })
+                    }
+                    if include_diff:
+                        file_info["diff"] = get_diff_content(repo, change)
+                    files_changed.append(file_info)
 
         commits.append({
             "sha": commit.id.decode("ascii"),
@@ -61,7 +92,19 @@ def extract_commits(repo_path: str) -> list[dict]:
 if __name__ == "__main__":
     import sys
     import json
+    import argparse
 
-    repo_path = sys.argv[1] if len(sys.argv) > 1 else "."
-    commits = extract_commits(repo_path)
-    print(json.dumps(commits, indent=2))
+    parser = argparse.ArgumentParser(description="Extract commits from git repo")
+    parser.add_argument("repo_path", nargs="?", default=".", help="Path to repo")
+    parser.add_argument("--include-diff", action="store_true", help="Include diff content")
+    parser.add_argument("--output", "-o", help="Output file path")
+    args = parser.parse_args()
+
+    commits = extract_commits(args.repo_path, include_diff=args.include_diff)
+    output = json.dumps(commits, indent=2)
+
+    if args.output:
+        Path(args.output).write_text(output)
+        print(f"Wrote {len(commits)} commits to {args.output}")
+    else:
+        print(output)
