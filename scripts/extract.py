@@ -23,15 +23,25 @@ def get_change_type(change) -> str:
 def get_diff_content(repo, change) -> str:
     """Get unified diff content for a change."""
     try:
-        # Build old_file tuple: (path, mode, sha)
-        old_path = change.old.path
-        old_mode = change.old.mode
-        old_sha = change.old.sha
+        # Build old_file tuple: (path, mode, sha) - handle None for added files
+        if change.old is not None:
+            old_path = change.old.path
+            old_mode = change.old.mode
+            old_sha = change.old.sha
+        else:
+            old_path = None
+            old_mode = None
+            old_sha = None
 
-        # Build new_file tuple: (path, mode, sha)
-        new_path = change.new.path
-        new_mode = change.new.mode
-        new_sha = change.new.sha
+        # Build new_file tuple: (path, mode, sha) - handle None for deleted files
+        if change.new is not None:
+            new_path = change.new.path
+            new_mode = change.new.mode
+            new_sha = change.new.sha
+        else:
+            new_path = None
+            new_mode = None
+            new_sha = None
 
         output = BytesIO()
         write_object_diff(
@@ -77,7 +87,13 @@ def extract_commits(
             parent = repo[commit.parents[0]]
             changes = tree_changes(repo.object_store, parent.tree, commit.tree)
             for change in changes:
-                path = (change.new.path or change.old.path)
+                # Handle None for added/deleted files
+                if change.new is not None:
+                    path = change.new.path
+                elif change.old is not None:
+                    path = change.old.path
+                else:
+                    continue
                 if path:
                     file_info = {
                         "path": path.decode("utf-8", errors="replace"),
